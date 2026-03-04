@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Application Layer</title>
+<meta name="description" content="This era is for the builders. The builders at The Application Layer.">
+<style>
+	*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+	:root {
+		--brick: #c1440e;
+		--brick-dark: #8b2f06;
+		--brick-light: #d4611f;
+		--mortar: #d4c5a9;
+		--bg: #0a0a0f;
+		--text: #f0ece4;
+		--accent: #c1440e;
+	}
+
+	@font-face {
+		font-family: 'System';
+		src: local('Inter'), local('Segoe UI'), local('SF Pro Display'), local('Helvetica Neue');
+	}
+
+	body {
+		background: var(--bg);
+		color: var(--text);
+		font-family: 'Inter', 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+		overflow-x: hidden;
+		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
+	}
+
+	/* --- Brick Wall Canvas --- */
+	#brick-canvas {
+		position: fixed;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		z-index: 0;
+	}
+
+	/* --- Content Overlay --- */
+	.content {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		min-height: 100vh;
+		padding: 2rem;
+		text-align: center;
+	}
+
+	.hero {
+		max-width: 700px;
+		animation: fadeInUp 1.2s ease-out 0.5s both;
+	}
+
+	@keyframes fadeInUp {
+		from { opacity: 0; transform: translateY(30px); }
+		to { opacity: 1; transform: translateY(0); }
+	}
+
+	.tagline {
+		font-size: clamp(0.85rem, 1.5vw, 1rem);
+		text-transform: uppercase;
+		letter-spacing: 0.35em;
+		color: var(--accent);
+		margin-bottom: 1.5rem;
+		font-weight: 600;
+	}
+
+	h1 {
+		font-size: clamp(2.5rem, 7vw, 5rem);
+		font-weight: 800;
+		line-height: 1.05;
+		letter-spacing: -0.03em;
+		margin-bottom: 1.5rem;
+		background: linear-gradient(135deg, var(--text) 0%, #d4c5a9 50%, var(--brick-light) 100%);
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: transparent;
+		background-clip: text;
+	}
+
+	.subtitle {
+		font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+		line-height: 1.6;
+		color: rgba(240, 236, 228, 0.7);
+		margin-bottom: 3rem;
+		font-weight: 400;
+	}
+
+	.subtitle em {
+		color: var(--text);
+		font-style: normal;
+		font-weight: 600;
+	}
+
+	/* --- Divider --- */
+	.divider {
+		width: 60px;
+		height: 3px;
+		background: var(--accent);
+		margin: 0 auto 2.5rem;
+		border-radius: 2px;
+	}
+
+	/* --- Domain Badge --- */
+	.domain-badge {
+		display: inline-flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		margin-bottom: 2rem;
+	}
+
+	.domain-badge span {
+		display: inline-block;
+		padding: 0.5rem 1.5rem;
+		border: 1px solid rgba(193, 68, 14, 0.4);
+		border-radius: 6px;
+		font-size: 0.95rem;
+		font-weight: 500;
+		letter-spacing: 0.05em;
+		color: rgba(240, 236, 228, 0.6);
+		background: rgba(193, 68, 14, 0.06);
+		backdrop-filter: blur(10px);
+	}
+
+	/* --- CTA --- */
+	.cta {
+		animation: fadeInUp 1.2s ease-out 1s both;
+	}
+
+	.cta p {
+		font-size: 0.95rem;
+		color: rgba(240, 236, 228, 0.5);
+		margin-bottom: 0.75rem;
+	}
+
+	.cta a {
+		color: var(--accent);
+		text-decoration: none;
+		font-weight: 600;
+		font-size: 1.1rem;
+		letter-spacing: 0.02em;
+		border-bottom: 1px solid transparent;
+		transition: border-color 0.3s ease;
+	}
+
+	.cta a:hover {
+		border-bottom-color: var(--accent);
+	}
+
+	/* --- Floating Particles --- */
+	.particle {
+		position: fixed;
+		width: 2px;
+		height: 2px;
+		background: var(--accent);
+		border-radius: 50%;
+		opacity: 0;
+		pointer-events: none;
+		z-index: 0;
+	}
+</style>
+</head>
+<body>
+
+<canvas id="brick-canvas"></canvas>
+
+<div class="content">
+	<div class="hero">
+		<p class="tagline">This era is for the builders</p>
+		<h1>The Application Layer</h1>
+		<p class="subtitle">
+			Every great product starts with a single brick.<br>
+			<em>We build at the application layer.</em>
+		</p>
+		<div class="divider"></div>
+		<div class="domain-badge">
+			<span>theapplicationlayer.com</span>
+			<span>application-layer.com</span>
+		</div>
+		<div class="cta">
+			<p>These domains are available for acquisition</p>
+			<a href="mailto:michiel@melchioranalytics.com?subject=Domain%20Inquiry%20-%20The%20Application%20Layer">michiel@melchioranalytics.com</a>
+		</div>
+	</div>
+</div>
+
+<script>
+(() => {
+	const canvas = document.getElementById("brick-canvas");
+	const ctx = canvas.getContext("2d");
+
+	let W, H;
+	const BRICK_W = 80;
+	const BRICK_H = 36;
+	const MORTAR = 3;
+	const bricks = [];
+	let animFrame;
+
+	function resize() {
+		W = canvas.width = window.innerWidth;
+		H = canvas.height = window.innerHeight;
+	}
+
+	window.addEventListener("resize", () => {
+		resize();
+		bricks.length = 0;
+		startBuilding();
+	});
+
+	resize();
+
+	// Brick colors with subtle variation
+	function brickColor() {
+		const colors = [
+			"#9e3508", "#a83a0a", "#b5420d", "#c1440e",
+			"#c44f1a", "#b03d0c", "#8b2f06", "#a03609"
+		];
+		return colors[Math.floor(Math.random() * colors.length)];
+	}
+
+	// A brick object
+	function createBrick(col, row) {
+		const offset = row % 2 === 0 ? 0 : BRICK_W / 2;
+		const x = col * (BRICK_W + MORTAR) + offset;
+		// Build from bottom up
+		const y = H - (row + 1) * (BRICK_H + MORTAR);
+
+		return {
+			x, y,
+			targetY: y,
+			currentY: y - 200 - Math.random() * 100,
+			w: BRICK_W,
+			h: BRICK_H,
+			color: brickColor(),
+			opacity: 0,
+			placed: false,
+			speed: 0,
+			gravity: 0.4 + Math.random() * 0.2,
+			bounce: 0.15,
+			settled: false,
+		};
+	}
+
+	// Build the wall row by row from bottom
+	function startBuilding() {
+		const cols = Math.ceil(W / (BRICK_W + MORTAR)) + 2;
+		const rows = Math.ceil(H / (BRICK_H + MORTAR)) + 1;
+		const buildOrder = [];
+
+		for (let row = 0; row < rows; row++) {
+			const offset = row % 2 === 0 ? 0 : BRICK_W / 2;
+			const rowCols = Math.ceil((W + offset) / (BRICK_W + MORTAR)) + 1;
+			for (let col = -1; col < rowCols; col++) {
+				buildOrder.push({ col, row });
+			}
+		}
+
+		let idx = 0;
+		function dropNext() {
+			if (idx >= buildOrder.length) return;
+
+			// Drop a batch for speed
+			const batch = Math.min(3, buildOrder.length - idx);
+			for (let i = 0; i < batch; i++) {
+				const { col, row } = buildOrder[idx++];
+				const brick = createBrick(col, row);
+				bricks.push(brick);
+			}
+
+			setTimeout(dropNext, 30);
+		}
+
+		dropNext();
+	}
+
+	// Render loop
+	function draw() {
+		ctx.clearRect(0, 0, W, H);
+
+		// Dark gradient background
+		const grad = ctx.createLinearGradient(0, 0, 0, H);
+		grad.addColorStop(0, "#0a0a0f");
+		grad.addColorStop(1, "#12100e");
+		ctx.fillStyle = grad;
+		ctx.fillRect(0, 0, W, H);
+
+		for (const b of bricks) {
+			// Physics: drop down to target
+			if (!b.settled) {
+				b.speed += b.gravity;
+				b.currentY += b.speed;
+
+				if (b.currentY >= b.targetY) {
+					b.currentY = b.targetY;
+					b.speed = -b.speed * b.bounce;
+					if (Math.abs(b.speed) < 0.5) {
+						b.settled = true;
+						b.currentY = b.targetY;
+					}
+				}
+			}
+
+			// Fade in
+			if (b.opacity < 1) b.opacity = Math.min(1, b.opacity + 0.05);
+
+			ctx.globalAlpha = b.opacity * 0.35; // Keep wall subtle
+
+			// Brick body
+			ctx.fillStyle = b.color;
+			ctx.fillRect(b.x, b.currentY, b.w, b.h);
+
+			// Top highlight
+			ctx.fillStyle = "rgba(255,255,255,0.06)";
+			ctx.fillRect(b.x, b.currentY, b.w, 2);
+
+			// Bottom shadow
+			ctx.fillStyle = "rgba(0,0,0,0.15)";
+			ctx.fillRect(b.x, b.currentY + b.h - 2, b.w, 2);
+		}
+
+		ctx.globalAlpha = 1;
+
+		// Mortar lines (very subtle)
+		ctx.fillStyle = "rgba(212, 197, 169, 0.03)";
+		const rows = Math.ceil(H / (BRICK_H + MORTAR)) + 1;
+		for (let row = 0; row < rows; row++) {
+			const y = H - (row + 1) * (BRICK_H + MORTAR) + BRICK_H;
+			ctx.fillRect(0, y, W, MORTAR);
+		}
+
+		// Vignette overlay
+		const vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.9);
+		vignette.addColorStop(0, "rgba(10,10,15,0)");
+		vignette.addColorStop(1, "rgba(10,10,15,0.7)");
+		ctx.fillStyle = vignette;
+		ctx.fillRect(0, 0, W, H);
+
+		animFrame = requestAnimationFrame(draw);
+	}
+
+	startBuilding();
+	draw();
+})();
+</script>
+
+</body>
+</html>
